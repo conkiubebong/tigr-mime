@@ -1,0 +1,386 @@
+"""Go-compatible media type parsing and formatting (RFC 1521, 2045, 2183, 2231)."""
+
+from ._grammar import consume_token, is_http_token, is_token, is_token_char, is_tspecial, skip_space, trim_space, utf8_bytes, utf8_text
+
+_UPPERHEX: str = "0123456789ABCDEF"
+_SEP: str = " "
+
+ERR_NO_MEDIA_TYPE: str = "mime: no media type"
+ERR_NO_SLASH: str = "mime: expected slash after first token"
+ERR_NO_TOKEN_AFTER_SLASH: str = "mime: expected token after slash"
+ERR_UNEXPECTED_CONTENT: str = "mime: unexpected content after media subtype"
+ERR_INVALID_PARAMETER: str = "mime: invalid media parameter"
+ERR_DUPLICATE_PARAMETER: str = "mime: duplicate parameter name"
+
+
+class Param:
+    """One media type parameter. The name is lower case; the value keeps its case."""
+    name: str
+    value: str
+
+    def __init__(self, name: str, value: str) -> None:
+        """Store a name and value."""
+        self.name = name
+        self.value = value
+
+
+class MediaType:
+    """A parsed media type.
+
+    ok is False for a failed parse and error says why. For the Go-style parser
+    an invalid parameter keeps type and subtype (as Go does) but sets ok to False.
+    """
+    ok: bool
+    error: str
+    type: str
+    subtype: str
+    params: list[Param]
+
+    def __init__(self) -> None:
+        """Create an empty, invalid media type."""
+        self.ok = False
+        self.error = ""
+        self.type = ""
+        self.subtype = ""
+        self.params = []
+
+    def essence(self) -> str:
+        """type/subtype in lower case (just the type when there is no subtype)."""
+        if self.subtype == "":
+            return self.type
+        return self.type + "/" + self.subtype
+
+    def has_param(self, name: str) -> bool:
+        """True if a parameter with this (case-insensitive) name exists."""
+        key: str = name.lower()
+        for p in self.params:
+            if p.name == key:
+                return True
+        return False
+
+    def param(self, name: str) -> str:
+        """Value of a parameter, or "" when it is absent."""
+        key: str = name.lower()
+        for p in self.params:
+            if p.name == key:
+                return p.value
+        return ""
+
+    def suffix(self) -> str:
+        """Structured syntax suffix of the subtype (the part after the last +), or ""."""
+        plus: int = self.subtype.rfind("+")
+        if plus < 0:
+            return ""
+        return self.subtype[plus + 1:]
+
+    def is_json(self) -> bool:
+        """application/json, text/json or any +json type."""
+        return self.subtype == "json" or self.suffix() == "json"
+
+    def is_xml(self) -> bool:
+        """application/xml, text/xml or any +xml type."""
+        return self.subtype == "xml" or self.suffix() == "xml"
+
+    def is_text(self) -> bool:
+        """Top-level type text."""
+        return self.type == "text"
+
+    def to_string(self) -> str:
+        """Serialize with parameters in their stored order (WHATWG MIME Sniffing serialization)."""
+        out: str = self.essence()
+        for p in self.params:
+            out += ";" + p.name + "="
+            if is_http_token(p.value):
+                out += p.value
+            else:
+                out += quote_value(p.value)
+        return out
+
+
+def quote_value(value: str) -> str:
+    """Quote a value, escaping backslash and double quote."""
+    out: str = "\""
+    for ch in value:
+        if ch == "\"" or ch == "\\":
+            out += "\\"
+        out += ch
+    return out + "\""
+
+
+def _needs_encoding(value: str) -> bool:
+    for ch in value:
+        c: int = ord(ch)
+        if (c < 32 or c > 126) and c != 9:
+            return True
+    return False
+
+
+def format_media_type(t: str, params: list[Param]) -> str:
+    """Serialize a media type and parameters (RFC 2045, RFC 2231). Return "" on a standard violation.
+
+    The type and the parameter names are lower-cased and the parameters sorted by name.
+    """
+    out: str = ""
+    slash: int = t.find("/")
+    if slash < 0:
+        if not is_token(t):
+            return ""
+        out = t.lower()
+    else:
+        major: str = t[:slash]
+        sub: str = t[slash + 1:]
+        if not is_token(major) or not is_token(sub):
+            return ""
+        out = major.lower() + "/" + sub.lower()
+    order: list[int] = []
+    for i in range(len(params)):
+        order.append(i)
+    for i2 in range(1, len(order)):
+        j: int = i2
+        while j > 0 and params[order[j - 1]].name > params[order[j]].name:
+            tmp: int = order[j - 1]
+            order[j - 1] = order[j]
+            order[j] = tmp
+            j -= 1
+    for idx in order:
+        name: str = params[idx].name
+        value: str = params[idx].value
+        out += "; "
+        if not is_token(name):
+            return ""
+        out += name.lower()
+        need: bool = _needs_encoding(value)
+        if need:
+            out += "*"
+        out += "="
+        if need:
+            out += "utf-8''"
+            encoded_bytes: list[int] = utf8_bytes(value)
+            for b in encoded_bytes:
+                if b <= 32 or b >= 127 or b == 42 or b == 39 or b == 37 or is_tspecial(b):
+                    out += "%" + _UPPERHEX[b >> 4] + _UPPERHEX[b & 15]
+                else:
+                    out += chr(b)
+            continue
+        if is_token(value):
+            out += value
+            continue
+        out += quote_value(value)
+    return out
+
+
+def _hex(c: int) -> int:
+    if c >= 48 and c <= 57:
+        return c - 48
+    if c >= 97 and c <= 102:
+        return c - 87
+    if c >= 65 and c <= 70:
+        return c - 55
+    return -1
+
+
+def _percent_unescape(s: str) -> tuple[bool, str]:
+    raw: list[int] = utf8_bytes(s)
+    out: list[int] = []
+    i: int = 0
+    n: int = len(raw)
+    while i < n:
+        if raw[i] != 37:
+            out.append(raw[i])
+            i += 1
+            continue
+        if i + 2 >= n or _hex(raw[i + 1]) < 0 or _hex(raw[i + 2]) < 0:
+            return (False, "")
+        out.append(_hex(raw[i + 1]) * 16 + _hex(raw[i + 2]))
+        i += 3
+    return (True, utf8_text(out))
+
+
+def _decode_2231(v: str) -> tuple[bool, str]:
+    q1: int = v.find("'")
+    if q1 < 0:
+        return (False, "")
+    charset: str = v[:q1].lower()
+    rest: str = v[q1 + 1:]
+    q2: int = rest.find("'")
+    if q2 < 0:
+        return (False, "")
+    if charset != "us-ascii" and charset != "utf-8":
+        return (False, "")
+    return _percent_unescape(rest[q2 + 1:])
+
+
+def _check_disposition(s: str) -> str:
+    """Go checkMediaTypeDisposition. Return "" when s is a valid type or type/subtype."""
+    end: int = consume_token(s, 0)
+    if end == 0:
+        return ERR_NO_MEDIA_TYPE
+    if end == len(s):
+        return ""
+    if s[end] != "/":
+        return ERR_NO_SLASH
+    sub_end: int = consume_token(s, end + 1)
+    if sub_end == end + 1:
+        return ERR_NO_TOKEN_AFTER_SLASH
+    if sub_end != len(s):
+        return ERR_UNEXPECTED_CONTENT
+    return ""
+
+
+def _consume_value(v: str, start: int) -> tuple[str, int]:
+    """Consume a token or quoted-string at start. On failure return ("", start)."""
+    if start >= len(v):
+        return ("", start)
+    if v[start] != "\"":
+        end: int = consume_token(v, start)
+        return (v[start:end], end)
+    buf: str = ""
+    i: int = start + 1
+    while i < len(v):
+        r: str = v[i]
+        if r == "\"":
+            return (buf, i + 1)
+        if r == "\\" and i + 1 < len(v) and is_tspecial(ord(v[i + 1])):
+            buf += v[i + 1]
+            i += 2
+            continue
+        if r == "\r" or r == "\n":
+            return ("", start)
+        buf += r
+        i += 1
+    return ("", start)
+
+
+def _consume_param(v: str, start: int) -> tuple[bool, str, str, int]:
+    """Consume ; name = value. Return (ok, name, value, next index)."""
+    i: int = skip_space(v, start)
+    if i >= len(v) or v[i] != ";":
+        return (False, "", "", start)
+    i = skip_space(v, i + 1)
+    name_end: int = consume_token(v, i)
+    if name_end == i:
+        return (False, "", "", start)
+    name: str = v[i:name_end].lower()
+    i = skip_space(v, name_end)
+    if i >= len(v) or v[i] != "=":
+        return (False, "", "", start)
+    i = skip_space(v, i + 1)
+    got: tuple[str, int] = _consume_value(v, i)
+    if got[0] == "" and got[1] == i:
+        return (False, "", "", start)
+    return (True, name, got[0], got[1])
+
+
+def parse_media_type(text: str) -> MediaType:
+    """Parse a Content-Type or Content-Disposition value like Go mime.ParseMediaType.
+
+    Parameter names are lower-cased, a trailing semicolon is ignored, duplicate names
+    with different values fail, and RFC 2231 continuations and encodings are joined.
+    """
+    result: MediaType = MediaType()
+    semi: int = text.find(";")
+    base: str = text
+    if semi >= 0:
+        base = text[:semi]
+    mediatype: str = trim_space(base.lower())
+    bad: str = _check_disposition(mediatype)
+    if bad != "":
+        result.error = bad
+        return result
+    slash: int = mediatype.find("/")
+    if slash < 0:
+        result.type = mediatype
+    else:
+        result.type = mediatype[:slash]
+        result.subtype = mediatype[slash + 1:]
+    # Plain parameters keep their order; starred parameters are collected by base name.
+    star_names: list[str] = []
+    star_keys: list[str] = []
+    star_values: dict[str, str] = {}
+    pos: int = len(base)
+    n: int = len(text)
+    while pos < n:
+        pos = skip_space(text, pos)
+        if pos >= n:
+            break
+        one: tuple[bool, str, str, int] = _consume_param(text, pos)
+        if not one[0]:
+            if trim_space(text[pos:]) == ";":
+                break
+            result.error = ERR_INVALID_PARAMETER
+            return result
+        key: str = one[1]
+        value: str = one[2]
+        star: int = key.find("*")
+        if star >= 0:
+            composite: str = key[:star] + _SEP + key
+            if composite in star_values:
+                if star_values[composite] != value:
+                    result.type = ""
+                    result.subtype = ""
+                    result.error = ERR_DUPLICATE_PARAMETER
+                    return result
+            else:
+                star_values[composite] = value
+                star_keys.append(composite)
+                if key[:star] not in star_names:
+                    star_names.append(key[:star])
+        else:
+            at: int = _find_param(result, key)
+            if at >= 0:
+                if result.params[at].value != value:
+                    result.type = ""
+                    result.subtype = ""
+                    result.error = ERR_DUPLICATE_PARAMETER
+                    return result
+            else:
+                result.params.append(Param(key, value))
+        pos = one[3]
+    for base_name in star_names:
+        single: str = base_name + _SEP + base_name + "*"
+        if single in star_values:
+            dec: tuple[bool, str] = _decode_2231(star_values[single])
+            if dec[0]:
+                _set_param(result, base_name, dec[1])
+            continue
+        buf: str = ""
+        valid: bool = False
+        k: int = 0
+        while True:
+            simple: str = base_name + "*" + str(k)
+            if base_name + _SEP + simple in star_values:
+                valid = True
+                buf += star_values[base_name + _SEP + simple]
+                k += 1
+                continue
+            encoded: str = base_name + _SEP + simple + "*"
+            if encoded not in star_values:
+                break
+            valid = True
+            if k == 0:
+                d0: tuple[bool, str] = _decode_2231(star_values[encoded])
+                if d0[0]:
+                    buf += d0[1]
+            else:
+                dk: tuple[bool, str] = _percent_unescape(star_values[encoded])
+                buf += dk[1]
+            k += 1
+        if valid:
+            _set_param(result, base_name, buf)
+    result.ok = True
+    return result
+
+
+def _find_param(mt: MediaType, name: str) -> int:
+    for i in range(len(mt.params)):
+        if mt.params[i].name == name:
+            return i
+    return -1
+
+
+def _set_param(mt: MediaType, name: str, value: str) -> None:
+    at: int = _find_param(mt, name)
+    if at >= 0:
+        mt.params[at].value = value
+    else:
+        mt.params.append(Param(name, value))

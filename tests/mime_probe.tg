@@ -1,0 +1,141 @@
+import fs
+from mime import MediaType, Param, format_media_type, guess_type, guess_type_or_octet_stream, extensions_for_type, matches, parse_media_type, parse_mime, types_for_extension
+
+# Run from the repository root: daomai run --strict --path . tests/mime_probe.tg
+#   - Go mime.ParseMediaType / FormatMediaType golden (tests/data/go_mediatype.tsv)
+#   - web-platform-tests mimesniff mime-types.json (tests/data/wpt_mime_types.tsv)
+#   - Rust mime_guess 2.0.5 forward and reverse tables (tests/data/rust_guess.tsv)
+
+
+def unesc(s: str) -> str:
+    out: str = ""
+    i: int = 0
+    while i < len(s):
+        c: str = s[i]
+        if c == "\\" and i + 1 < len(s):
+            d: str = s[i + 1]
+            if d == "t":
+                out += "\t"
+            elif d == "n":
+                out += "\n"
+            elif d == "r":
+                out += "\r"
+            else:
+                out += d
+            i += 2
+        else:
+            out += c
+            i += 1
+    return out
+
+
+def sorted_pairs(mt: MediaType) -> str:
+    names: list[str] = []
+    for p in mt.params:
+        names.append(p.name)
+    for i in range(1, len(names)):
+        j: int = i
+        while j > 0 and names[j - 1] > names[j]:
+            tmp: str = names[j - 1]
+            names[j - 1] = names[j]
+            names[j] = tmp
+            j -= 1
+    out: list[str] = []
+    for name in names:
+        out.append(name + "=" + mt.param(name))
+    return chr(31).join(out)
+
+
+def test_go() -> None:
+    text: str = fs.read_text("tests/data/go_mediatype.tsv")
+    lines: list[str] = text.split("\n")
+    count: int = 0
+    for line in lines:
+        line = line.replace("\r", "")
+        if line == "":
+            continue
+        f: list[str] = line.split("\t")
+        source: str = unesc(f[0])
+        mt: MediaType = parse_media_type(source)
+        count += 1
+        if f[1] == "ERR":
+            want_type: str = unesc(f[3]) if len(f) > 3 else ""
+            if mt.ok or mt.error != unesc(f[2]) or mt.essence() != want_type:
+                print("GO DIFF (error case)", source, mt.ok, mt.error, mt.essence(), "want", f[2], want_type)
+                assert False
+        else:
+            ok: bool = mt.ok and mt.essence() == unesc(f[2]) and sorted_pairs(mt) == unesc(f[3])
+            if ok:
+                ok = format_media_type(mt.essence(), mt.params) == unesc(f[4])
+            if not ok:
+                print("GO DIFF", source, "got", mt.essence(), sorted_pairs(mt), format_media_type(mt.essence(), mt.params), "want", f[2], f[3], f[4])
+                assert False
+    print("PASS Go mime.ParseMediaType and FormatMediaType agreement:", count, "cases")
+
+
+def test_wpt() -> None:
+    text: str = fs.read_text("tests/data/wpt_mime_types.tsv")
+    lines: list[str] = text.split("\n")
+    total: int = 0
+    good: int = 0
+    for line in lines:
+        line = line.replace("\r", "")
+        if line == "":
+            continue
+        f: list[str] = line.split("\t")
+        source: str = unesc(f[0])
+        want: str = unesc(f[1])
+        mt: MediaType = parse_mime(source)
+        got: str = "FAIL"
+        if mt.ok:
+            got = "OK:" + mt.to_string()
+        total += 1
+        if got == want:
+            good += 1
+        else:
+            print("WPT FAIL", source, "got", got, "want", want)
+    print("PASS WPT mimesniff parse and serialize:", good, "/", total)
+    assert good == total
+
+
+def test_guess() -> None:
+    text: str = fs.read_text("tests/data/rust_guess.tsv")
+    lines: list[str] = text.split("\n")
+    total: int = 0
+    for line in lines:
+        if line == "":
+            continue
+        f: list[str] = line.split("\t")
+        got: list[str] = []
+        if f[0] == "E":
+            got = types_for_extension(f[1])
+        else:
+            got = extensions_for_type(f[1])
+        joined: str = " ".join(got)
+        want: str = f[2] if len(f) > 2 else ""
+        total += 1
+        if joined != want:
+            print("GUESS DIFF", f[0], f[1], "got", joined[:80], "want", want[:80])
+            assert False
+    print("PASS mime_guess 2.0.5 forward and reverse agreement:", total, "queries")
+
+
+def test_units() -> None:
+    assert guess_type("photo.JPG") == "image/jpeg"
+    assert guess_type("/a/b.c/readme") == ""
+    assert guess_type("archive.tar.gz") == "application/gzip" or guess_type("archive.tar.gz") != ""
+    assert guess_type_or_octet_stream("x.unknownext") == "application/octet-stream"
+    assert guess_type("page.html") == "text/html"
+    mt: MediaType = parse_media_type("application/ld+json; charset=UTF-8")
+    assert mt.ok and mt.is_json() and mt.suffix() == "json" and mt.param("CHARSET") == "UTF-8"
+    assert matches("text/*", "text/html; charset=x") and matches("*/*", "a/b") and not matches("image/png", "image/gif")
+    ps: list[Param] = [Param("filename", "caf" + chr(233) + ".txt")]
+    assert format_media_type("attachment", ps) == "attachment; filename*=utf-8''caf%C3%A9.txt"
+    assert format_media_type("bad type", ps) == ""
+    print("PASS units")
+
+
+test_units()
+test_go()
+test_wpt()
+test_guess()

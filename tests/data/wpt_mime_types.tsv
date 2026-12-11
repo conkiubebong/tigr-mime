@@ -1,0 +1,77 @@
+text/html;charset=gbk	OK:text/html;charset=gbk
+TEXT/HTML;CHARSET=GBK	OK:text/html;charset=GBK
+text/html;charset=gbk(	OK:text/html;charset="gbk("
+text/html;x=(;charset=gbk	OK:text/html;x="(";charset=gbk
+text/html;charset=gbk;charset=windows-1255	OK:text/html;charset=gbk
+text/html;charset=();charset=GBK	OK:text/html;charset="()"
+text/html;charset =gbk	OK:text/html
+text/html ;charset=gbk	OK:text/html;charset=gbk
+text/html; charset=gbk	OK:text/html;charset=gbk
+text/html;charset= gbk	OK:text/html;charset=" gbk"
+text/html;charset= "gbk"	OK:text/html;charset=" \\"gbk\\""
+text/html;charset=gbk	OK:text/html
+text/html;charset=gbk	OK:text/html
+text/html;charset=gbk	OK:text/html
+text/html;charset=gbk	OK:text/html
+text/html;charset='gbk'	OK:text/html;charset='gbk'
+text/html;charset='gbk	OK:text/html;charset='gbk
+text/html;charset=gbk'	OK:text/html;charset=gbk'
+text/html;charset=';charset=GBK	OK:text/html;charset='
+text/html;test;charset=gbk	OK:text/html;charset=gbk
+text/html;test=;charset=gbk	OK:text/html;charset=gbk
+text/html;';charset=gbk	OK:text/html;charset=gbk
+text/html;";charset=gbk	OK:text/html;charset=gbk
+text/html ; ; charset=gbk	OK:text/html;charset=gbk
+text/html;;;;charset=gbk	OK:text/html;charset=gbk
+text/html;charset= ";charset=GBK	OK:text/html;charset=GBK
+text/html;charset=";charset=foo";charset=GBK	OK:text/html;charset=GBK
+text/html;charset="gbk"	OK:text/html;charset=gbk
+text/html;charset="gbk	OK:text/html;charset=gbk
+text/html;charset=gbk"	OK:text/html;charset="gbk\\""
+text/html;charset=" gbk"	OK:text/html;charset=" gbk"
+text/html;charset="gbk "	OK:text/html;charset="gbk "
+text/html;charset="\\ gbk"	OK:text/html;charset=" gbk"
+text/html;charset="\\g\\b\\k"	OK:text/html;charset=gbk
+text/html;charset="gbk"x	OK:text/html;charset=gbk
+text/html;charset="";charset=GBK	OK:text/html;charset=""
+text/html;charset=";charset=GBK	OK:text/html;charset=";charset=GBK"
+text/html;charset={gbk}	OK:text/html;charset="{gbk}"
+text/html;0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789=x;charset=gbk	OK:text/html;0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789=x;charset=gbk
+0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789/0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789	OK:0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789/0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+text/html;a]=bar;b[=bar;c=bar	OK:text/html;c=bar
+text/html;valid=";";foo=bar	OK:text/html;valid=";";foo=bar
+text/html;in]valid=";asd=foo";foo=bar	OK:text/html;foo=bar
+!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz/!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz;!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz=!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz	OK:!#$%&'*+-.^_`|~0123456789abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz/!#$%&'*+-.^_`|~0123456789abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz;!#$%&'*+-.^_`|~0123456789abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz=!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
+x/x;x="\t !\\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ"	OK:x/x;x="\t !\\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ"
+x/x;test	OK:x/x
+x/x;test="\\	OK:x/x;test="\\\\"
+x/x;x= 	OK:x/x
+x/x;x=\t	OK:x/x
+x/x\n\r\t ;x=x	OK:x/x;x=x
+\n\r\t x/x;x=x\n\r\t 	OK:x/x;x=x
+x/x;\n\r\t x=x\n\r\t ;x=y	OK:x/x;x=x
+text/html;test=ÿ;charset=gbk	OK:text/html;test="ÿ";charset=gbk
+x/x;test=�;x=x	OK:x/x;x=x
+x/x	FAIL
+x/x	FAIL
+x/x	FAIL
+x/x	FAIL
+	FAIL
+\t	FAIL
+/	FAIL
+bogus	FAIL
+bogus/	FAIL
+bogus/ 	FAIL
+bogus/bogus/;	FAIL
+</>	FAIL
+(/)	FAIL
+ÿ/ÿ	FAIL
+text/html(;doesnot=matter	FAIL
+{/}	FAIL
+Ā/Ā	FAIL
+text /html	FAIL
+text/ html	FAIL
+"text/html"	FAIL
+text/html;charset=gbk;CHARSET=windows-1255	OK:text/html;charset=gbk
+x/x;x= ;x=x	OK:x/x;x=x
+x/x;x=\t;x=x	OK:x/x;x=x

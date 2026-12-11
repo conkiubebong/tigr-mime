@@ -1,0 +1,52 @@
+text/html
+TEXT/HTML; Charset=UTF-8
+text/html; charset="utf-8"
+text/html;charset=utf-8;
+text/html; ; charset=x
+attachment; filename="a b.txt"
+attachment; filename=a.txt; filename=a.txt
+attachment; filename=a.txt; filename=b.txt
+form-data; name="f"; filename="C:\\\\dev\\\\x.txt"
+form-data; name="f"; filename="C:\\dev\\x.txt"
+form-data; name="f"; filename="a\\"b"
+message/external-body; access-type=URL; URL*0="ftp://";URL*1="cs.utk.edu/pub/moore/bulk-mailer/bulk-mailer.tar"
+application/x-stuff; title*=us-ascii'en-us'This%20is%20%2A%2A%2Afun%2A%2A%2A
+application/x-stuff; title*=utf-8''%E2%82%AC%20rates
+attachment; filename*0*=utf-8''a%20b; filename*1*=%20c; filename*2="d"
+attachment; filename*=iso-8859-1''x
+attachment; filename*=utf-8''bad%zz
+foo
+foo/
+/bar
+foo bar/baz
+text/plain charset=x
+text/plain; charset
+text/plain; =x
+text/plain; a="unterminated
+text/plain; a=
+text/plain; a=""
+image/svg+xml
+application/vnd.api+json; version=1
+multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+text/html; charset=utf-8 ; q=0.5
+text/html;q=0.5;Q=0.5
+text/html;q=0.5;Q=0.6
+a/b; c=d; e=f
+a/b;c = d
+a/b; c="d;e"
+a/b;c=d;;e=f
+a/b ; 
+a/b;;
+a/b;  ;  
+a/b; c=(d)
+a/b; c=d/e
+a/b; c="é"
+a/b; é=x
+a/b; c*=utf-8''%C3%A9
+a/b; c*0=x; c*1=y
+a/b; c*1=y
+a/b; c*0*=utf-8''%C3%A9; c*1*=%C3%A9
+a/b; c*=UTF-8''x
+a/b; c*=''x
+a/b; c*=utf-8''
+é/b

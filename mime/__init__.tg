@@ -1,0 +1,23 @@
+"""Media types: Go-compatible and WHATWG parsing, formatting, and extension tables."""
+
+from ._grammar import is_token, is_token_char, is_tspecial
+from ._guess import extension_of, extensions_for_type, guess_type, guess_type_or_octet_stream, types_for_extension
+from ._params import ERR_DUPLICATE_PARAMETER, ERR_INVALID_PARAMETER, ERR_NO_MEDIA_TYPE, ERR_NO_SLASH, ERR_NO_TOKEN_AFTER_SLASH, ERR_UNEXPECTED_CONTENT, MediaType, Param, format_media_type, parse_media_type, quote_value
+from ._whatwg import parse_mime
+
+
+def matches(pattern: str, candidate: str) -> bool:
+    """Accept-style match: "*/*", "type/*" or an exact essence, case-insensitive. Parameters are ignored."""
+    p: str = pattern.lower()
+    semi: int = p.find(";")
+    if semi >= 0:
+        p = p[:semi].strip()
+    c: str = candidate.lower()
+    semi2: int = c.find(";")
+    if semi2 >= 0:
+        c = c[:semi2].strip()
+    if p == "*/*" or p == "*":
+        return True
+    if p.endswith("/*"):
+        return c.startswith(p[:len(p) - 1])
+    return p == c

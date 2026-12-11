@@ -1,0 +1,29 @@
+from mime import guess_type, parse_media_type, parse_mime
+
+# Throughput benchmark. Run: daomai run --path . tests/bench_mime.tg ; time it from the shell.
+
+
+def main() -> None:
+    values: list[str] = [
+        "text/html; charset=utf-8",
+        "multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW",
+        "attachment; filename=\"report 2026.pdf\"; size=1024",
+        "application/ld+json;profile=\"https://www.w3.org/ns/activitystreams\"",
+    ]
+    total: int = 0
+    good: int = 0
+    for i in range(20000):
+        v: str = values[i % 4]
+        a = parse_media_type(v)
+        b = parse_mime(v)
+        if a.ok and b.ok:
+            good += 1
+        total += len(v)
+    g: int = 0
+    for i in range(5000):
+        if guess_type("dir/file" + str(i) + ".svg") != "":
+            g += 1
+    print("parsed", good, "values", total, "bytes; guessed", g)
+
+
+main()

@@ -1,0 +1,128 @@
+"""File extension to media type tables (from mime_guess 2.0.5) and the reverse mapping."""
+
+from ._table import ENTRIES
+
+
+class Tables:
+    """Parsed forward (extension to types) and reverse (type to extensions) maps."""
+    loaded: bool
+    forward: dict[str, str]
+    reverse: dict[str, str]
+    sorted_types: list[str]
+
+    def __init__(self) -> None:
+        """Create empty tables; load() fills them."""
+        self.loaded = False
+        self.forward = {}
+        self.reverse = {}
+        self.sorted_types = []
+
+
+TABLES: Tables = Tables()
+
+
+def load() -> None:
+    """Parse the generated table once (about 1400 extensions)."""
+    if TABLES.loaded:
+        return
+    for chunk in ENTRIES:
+        items: list[str] = chunk.split("|")
+        for item in items:
+            eq: int = item.find("=")
+            ext: str = item[:eq].lower()
+            types: str = item[eq + 1:].lower()
+            if ext in TABLES.forward:
+                # A repeated extension: the later entry lists the newer types first.
+                merged: str = types
+                olds: list[str] = TABLES.forward[ext].split(" ")
+                for old in olds:
+                    if (" " + types + " ").find(" " + old + " ") < 0:
+                        merged += " " + old
+                TABLES.forward[ext] = merged
+            else:
+                TABLES.forward[ext] = types
+            parts: list[str] = types.split(" ")
+            for t in parts:
+                key: str = t.lower()
+                if key in TABLES.reverse:
+                    TABLES.reverse[key] = TABLES.reverse[key] + " " + ext
+                else:
+                    TABLES.reverse[key] = ext
+                    TABLES.sorted_types.append(key)
+    # Group by top-level then sub-level type, as mime_guess does.
+    order: list[str] = TABLES.sorted_types
+    for i in range(1, len(order)):
+        j: int = i
+        while j > 0 and order[j - 1] > order[j]:
+            tmp: str = order[j - 1]
+            order[j - 1] = order[j]
+            order[j] = tmp
+            j -= 1
+    TABLES.loaded = True
+
+
+def types_for_extension(ext: str) -> list[str]:
+    """All known media types of an extension (without dot, case-insensitive), most prevalent first."""
+    load()
+    key: str = ext.lower()
+    if key.startswith("."):
+        key = key[1:]
+    if key not in TABLES.forward:
+        return []
+    return TABLES.forward[key].split(" ")
+
+
+def extensions_for_type(mime: str) -> list[str]:
+    """Extensions of a media type. "*/*" and "type/*" wildcards are accepted.
+
+    Order follows mime_guess: types sorted, then each type's extensions in table order.
+    """
+    load()
+    key: str = mime.lower()
+    out: list[str] = []
+    slash: int = key.find("/")
+    if slash < 0:
+        return out
+    top: str = key[:slash]
+    sub: str = key[slash + 1:]
+    if top != "*" and sub != "*":
+        if key in TABLES.reverse:
+            return TABLES.reverse[key].split(" ")
+        return out
+    for t in TABLES.sorted_types:
+        s2: int = t.find("/")
+        if top != "*" and t[:s2] != top:
+            continue
+        exts: list[str] = TABLES.reverse[t].split(" ")
+        for e in exts:
+            out.append(e)
+    return out
+
+
+def extension_of(path: str) -> str:
+    """Extension after the last dot of the final path segment, or ""."""
+    cut: int = path.rfind("/")
+    back: int = path.rfind("\\")
+    if back > cut:
+        cut = back
+    name: str = path[cut + 1:]
+    dot: int = name.rfind(".")
+    if dot < 0 or dot == len(name) - 1:
+        return ""
+    return name[dot + 1:]
+
+
+def guess_type(path: str) -> str:
+    """Best media type for a file name or path, or "" when the extension is unknown."""
+    types: list[str] = types_for_extension(extension_of(path))
+    if len(types) == 0:
+        return ""
+    return types[0]
+
+
+def guess_type_or_octet_stream(path: str) -> str:
+    """Like guess_type but falls back to application/octet-stream."""
+    found: str = guess_type(path)
+    if found == "":
+        return "application/octet-stream"
+    return found

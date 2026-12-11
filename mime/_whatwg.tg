@@ -1,0 +1,116 @@
+"""MIME type parsing and serialization of the WHATWG MIME Sniffing Standard (section 4)."""
+
+from ._grammar import is_http_token
+from ._params import MediaType, Param
+
+
+def _is_http_space(c: str) -> bool:
+    return c == "\t" or c == "\n" or c == "\r" or c == " "
+
+
+def _is_quoted_char(cp: int) -> bool:
+    """HTTP quoted-string token code points: tab, 0x20-0x7E and 0x80-0xFF."""
+    return cp == 9 or (cp >= 32 and cp <= 126) or (cp >= 128 and cp <= 255)
+
+
+def _strip(text: str, trailing_only: bool) -> str:
+    a: int = 0
+    b: int = len(text)
+    if not trailing_only:
+        while a < b and _is_http_space(text[a]):
+            a += 1
+    while b > a and _is_http_space(text[b - 1]):
+        b -= 1
+    return text[a:b]
+
+
+def _all_quoted(value: str) -> bool:
+    for ch in value:
+        if not _is_quoted_char(ord(ch)):
+            return False
+    return True
+
+
+def parse_mime(text: str) -> MediaType:
+    """Parse a MIME type the way browsers do. A failure has ok == False.
+
+    Parameter names are lower-cased, the first of a repeated name wins, and
+    parameters with invalid names or values are dropped.
+    """
+    result: MediaType = MediaType()
+    s: str = _strip(text, False)
+    n: int = len(s)
+    slash: int = s.find("/")
+    if slash < 0:
+        result.error = "no slash"
+        return result
+    typ: str = s[:slash]
+    if not is_http_token(typ):
+        result.error = "invalid type"
+        return result
+    pos: int = slash + 1
+    semi: int = s.find(";", pos)
+    sub_end: int = n
+    if semi >= 0:
+        sub_end = semi
+    sub: str = _strip(s[pos:sub_end], True)
+    if not is_http_token(sub):
+        result.error = "invalid subtype"
+        return result
+    result.type = typ.lower()
+    result.subtype = sub.lower()
+    pos = sub_end
+    while pos < n:
+        pos += 1
+        while pos < n and _is_http_space(s[pos]):
+            pos += 1
+        start: int = pos
+        while pos < n and s[pos] != ";" and s[pos] != "=":
+            pos += 1
+        name: str = s[start:pos].lower()
+        if pos < n:
+            if s[pos] == ";":
+                continue
+            pos += 1
+        if pos >= n:
+            break
+        value: str = ""
+        if s[pos] == "\"":
+            pos += 1
+            while pos < n:
+                chunk_start: int = pos
+                while pos < n and s[pos] != "\"" and s[pos] != "\\":
+                    pos += 1
+                value += s[chunk_start:pos]
+                if pos >= n:
+                    break
+                q: str = s[pos]
+                pos += 1
+                if q == "\\":
+                    if pos >= n:
+                        value += "\\"
+                        break
+                    value += s[pos]
+                    pos += 1
+                else:
+                    break
+            while pos < n and s[pos] != ";":
+                pos += 1
+        else:
+            vstart: int = pos
+            while pos < n and s[pos] != ";":
+                pos += 1
+            value = _strip(s[vstart:pos], True)
+            if value == "":
+                continue
+        if name != "" and is_http_token(name) and _all_quoted(value) and not _has(result, name):
+            result.params.append(Param(name, value))
+    result.ok = True
+    return result
+
+
+def _has(mt: MediaType, name: str) -> bool:
+    for p in mt.params:
+        if p.name == name:
+            return True
+    return False

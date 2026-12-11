@@ -1,0 +1,14 @@
+{
+    "name":  "tigr-mime",
+    "description":  "Media type parsing and formatting (Go-compatible and WHATWG) with extension tables.",
+    "latest":  "",
+    "versions":  {
+
+                 },
+    "imports":  [
+                    "mime"
+                ],
+    "verified_targets":  [
+
+                         ]
+}

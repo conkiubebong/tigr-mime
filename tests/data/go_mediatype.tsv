@@ -1,0 +1,52 @@
+text/html	OK	text/html		text/html
+TEXT/HTML; Charset=UTF-8	OK	text/html	charset=UTF-8	text/html; charset=UTF-8
+text/html; charset="utf-8"	OK	text/html	charset=utf-8	text/html; charset=utf-8
+text/html;charset=utf-8;	OK	text/html	charset=utf-8	text/html; charset=utf-8
+text/html; ; charset=x	ERR	mime: invalid media parameter	text/html
+attachment; filename="a b.txt"	OK	attachment	filename=a b.txt	attachment; filename="a b.txt"
+attachment; filename=a.txt; filename=a.txt	OK	attachment	filename=a.txt	attachment; filename=a.txt
+attachment; filename=a.txt; filename=b.txt	ERR	mime: duplicate parameter name	
+form-data; name="f"; filename="C:\\\\dev\\\\x.txt"	OK	form-data	filename=C:\\dev\\x.txtname=f	form-data; filename="C:\\\\dev\\\\x.txt"; name=f
+form-data; name="f"; filename="C:\\dev\\x.txt"	OK	form-data	filename=C:\\dev\\x.txtname=f	form-data; filename="C:\\\\dev\\\\x.txt"; name=f
+form-data; name="f"; filename="a\\"b"	OK	form-data	filename=a"bname=f	form-data; filename="a\\"b"; name=f
+message/external-body; access-type=URL; URL*0="ftp://";URL*1="cs.utk.edu/pub/moore/bulk-mailer/bulk-mailer.tar"	OK	message/external-body	access-type=URLurl=ftp://cs.utk.edu/pub/moore/bulk-mailer/bulk-mailer.tar	message/external-body; access-type=URL; url="ftp://cs.utk.edu/pub/moore/bulk-mailer/bulk-mailer.tar"
+application/x-stuff; title*=us-ascii'en-us'This%20is%20%2A%2A%2Afun%2A%2A%2A	OK	application/x-stuff	title=This is ***fun***	application/x-stuff; title="This is ***fun***"
+application/x-stuff; title*=utf-8''%E2%82%AC%20rates	OK	application/x-stuff	title=€ rates	application/x-stuff; title*=utf-8''%E2%82%AC%20rates
+attachment; filename*0*=utf-8''a%20b; filename*1*=%20c; filename*2="d"	OK	attachment	filename=a b cd	attachment; filename="a b cd"
+attachment; filename*=iso-8859-1''x	OK	attachment		attachment
+attachment; filename*=utf-8''bad%zz	OK	attachment		attachment
+foo	OK	foo		foo
+foo/	ERR	mime: expected token after slash	
+/bar	ERR	mime: no media type	
+foo bar/baz	ERR	mime: expected slash after first token	
+text/plain charset=x	ERR	mime: unexpected content after media subtype	
+text/plain; charset	ERR	mime: invalid media parameter	text/plain
+text/plain; =x	ERR	mime: invalid media parameter	text/plain
+text/plain; a="unterminated	ERR	mime: invalid media parameter	text/plain
+text/plain; a=	ERR	mime: invalid media parameter	text/plain
+text/plain; a=""	OK	text/plain	a=	text/plain; a=""
+image/svg+xml	OK	image/svg+xml		image/svg+xml
+application/vnd.api+json; version=1	OK	application/vnd.api+json	version=1	application/vnd.api+json; version=1
+multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW	OK	multipart/form-data	boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW	multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+text/html; charset=utf-8 ; q=0.5	OK	text/html	charset=utf-8q=0.5	text/html; charset=utf-8; q=0.5
+text/html;q=0.5;Q=0.5	OK	text/html	q=0.5	text/html; q=0.5
+text/html;q=0.5;Q=0.6	ERR	mime: duplicate parameter name	
+a/b; c=d; e=f	OK	a/b	c=de=f	a/b; c=d; e=f
+a/b;c = d	OK	a/b	c=d	a/b; c=d
+a/b; c="d;e"	OK	a/b	c=d;e	a/b; c="d;e"
+a/b;c=d;;e=f	ERR	mime: invalid media parameter	a/b
+a/b ; 	OK	a/b		a/b
+a/b;;	ERR	mime: invalid media parameter	a/b
+a/b;  ;  	ERR	mime: invalid media parameter	a/b
+a/b; c=(d)	ERR	mime: invalid media parameter	a/b
+a/b; c=d/e	ERR	mime: invalid media parameter	a/b
+a/b; c="é"	OK	a/b	c=é	a/b; c*=utf-8''%C3%A9
+a/b; é=x	ERR	mime: invalid media parameter	a/b
+a/b; c*=utf-8''%C3%A9	OK	a/b	c=é	a/b; c*=utf-8''%C3%A9
+a/b; c*0=x; c*1=y	OK	a/b	c=xy	a/b; c=xy
+a/b; c*1=y	OK	a/b		a/b
+a/b; c*0*=utf-8''%C3%A9; c*1*=%C3%A9	OK	a/b	c=éé	a/b; c*=utf-8''%C3%A9%C3%A9
+a/b; c*=UTF-8''x	OK	a/b	c=x	a/b; c=x
+a/b; c*=''x	OK	a/b		a/b
+a/b; c*=utf-8''	OK	a/b	c=	a/b; c=""
+é/b	ERR	mime: no media type	

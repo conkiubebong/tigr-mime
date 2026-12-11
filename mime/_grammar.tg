@@ -1,0 +1,132 @@
+"""Token grammar of RFC 2045 and the UTF-8 helpers the parameter code needs."""
+
+
+def is_tspecial(c: int) -> bool:
+    """RFC 2045 tspecials: ( ) < > @ , ; : \\ " / [ ] ? ="""
+    return c == 40 or c == 41 or c == 60 or c == 62 or c == 64 or c == 44 or c == 59 or c == 58 or c == 92 or c == 34 or c == 47 or c == 91 or c == 93 or c == 63 or c == 61
+
+
+def is_token_char(c: int) -> bool:
+    """RFC 2045 token characters: printable US-ASCII except space and tspecials."""
+    return c > 32 and c < 127 and not is_tspecial(c)
+
+
+def is_token(s: str) -> bool:
+    """True for a non-empty token."""
+    if s == "":
+        return False
+    for ch in s:
+        if not is_token_char(ord(ch)):
+            return False
+    return True
+
+
+def is_http_token(s: str) -> bool:
+    """True for a non-empty HTTP token (RFC 9110 tchar: like a token but without braces)."""
+    if s == "":
+        return False
+    for ch in s:
+        c: int = ord(ch)
+        if not is_token_char(c) or c == 123 or c == 125:
+            return False
+    return True
+
+
+def consume_token(v: str, start: int) -> int:
+    """Return the index just after the token that begins at start (start if there is none)."""
+    i: int = start
+    while i < len(v) and is_token_char(ord(v[i])):
+        i += 1
+    return i
+
+
+def is_space(c: int) -> bool:
+    """Unicode White_Space as used by Go unicode.IsSpace."""
+    if c == 32 or (c >= 9 and c <= 13) or c == 133 or c == 160 or c == 5760:
+        return True
+    return (c >= 8192 and c <= 8202) or c == 8232 or c == 8233 or c == 8239 or c == 8287 or c == 12288
+
+
+def skip_space(v: str, start: int) -> int:
+    """Index of the first non-space character at or after start."""
+    i: int = start
+    while i < len(v) and is_space(ord(v[i])):
+        i += 1
+    return i
+
+
+def trim_space(v: str) -> str:
+    """Remove leading and trailing Unicode white space."""
+    a: int = skip_space(v, 0)
+    b: int = len(v)
+    while b > a and is_space(ord(v[b - 1])):
+        b -= 1
+    return v[a:b]
+
+
+def utf8_bytes(text: str) -> list[int]:
+    """UTF-8 bytes of a string."""
+    out: list[int] = []
+    for ch in text:
+        cp: int = ord(ch)
+        if cp < 128:
+            out.append(cp)
+        elif cp < 2048:
+            out.append(192 | (cp >> 6))
+            out.append(128 | (cp & 63))
+        elif cp < 65536:
+            out.append(224 | (cp >> 12))
+            out.append(128 | ((cp >> 6) & 63))
+            out.append(128 | (cp & 63))
+        else:
+            out.append(240 | (cp >> 18))
+            out.append(128 | ((cp >> 12) & 63))
+            out.append(128 | ((cp >> 6) & 63))
+            out.append(128 | (cp & 63))
+    return out
+
+
+def utf8_text(data: list[int]) -> str:
+    """Decode UTF-8, replacing each invalid byte with U+FFFD."""
+    out: str = ""
+    n: int = len(data)
+    i: int = 0
+    while i < n:
+        b: int = data[i]
+        need: int = 0
+        cp: int = b
+        if b < 128:
+            out += chr(b)
+            i += 1
+            continue
+        if b >= 194 and b <= 223:
+            need = 1
+            cp = b & 31
+        elif b >= 224 and b <= 239:
+            need = 2
+            cp = b & 15
+        elif b >= 240 and b <= 244:
+            need = 3
+            cp = b & 7
+        else:
+            out += chr(65533)
+            i += 1
+            continue
+        k: int = 1
+        good: bool = i + need <= n - 1
+        while good and k <= need:
+            c: int = data[i + k]
+            if c < 128 or c > 191:
+                good = False
+            else:
+                cp = (cp << 6) | (c & 63)
+            k += 1
+        if good and ((need == 2 and (cp < 2048 or (cp >= 55296 and cp <= 57343))) or (need == 3 and (cp < 65536 or cp > 1114111))):
+            good = False
+        if good:
+            out += chr(cp)
+            i += need + 1
+        else:
+            out += chr(65533)
+            i += 1
+    return out
