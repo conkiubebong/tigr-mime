@@ -1,6 +1,6 @@
 from mime import guess_type, parse_media_type, parse_mime
 
-# Throughput benchmark. Run: daomai run --path . tests/bench_mime.tg ; time it from the shell.
+# Throughput benchmark. Run: daomai run --path . tests/benchmarks/bench_mime.tg ; time it from the shell.
 
 
 def main() -> None:
