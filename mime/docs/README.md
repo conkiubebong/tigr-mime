@@ -1,4 +1,4 @@
-# tigr-mime documentation
+# tigr_mime documentation
 
 - [Parsing and matching](parsing.md): the two parsers, `MediaType`, Accept-style matching.
 - [Formatting](formatting.md): building `Content-Type` and `Content-Disposition` values.

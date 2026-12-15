@@ -2,7 +2,7 @@
 
 ## Capabilities
 
-Distribution `tigr-mime` installs with `daomai install tigr-mime` and exposes `import mime`. No module dependencies.
+Distribution `tigr_mime` installs with `daomai install tigr_mime` and exposes `import mime`. No module dependencies.
 
 | Capability | Public API | Source |
 | --- | --- | --- |

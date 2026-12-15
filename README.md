@@ -1,11 +1,11 @@
-# tigr-mime
+# tigr_mime
 
 Media types for Tigr: two parsers (the Go-compatible RFC 2045/2183/2231 one and the WHATWG MIME Sniffing one), a formatter, and file extension tables with the reverse mapping. Pure Tigr, no dependencies. Verified on Windows x64.
 
 ## Install
 
 ```sh
-daomai install tigr-mime
+daomai install tigr_mime
 ```
 
 ## Quick start
