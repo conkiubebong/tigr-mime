@@ -1,12 +1,18 @@
 {
   "name": "tigr_mime",
   "description": "Media type parsing and formatting (Go-compatible and WHATWG) with extension tables.",
-  "latest": "v0.1.0",
+  "latest": "v0.2.0",
   "versions": {
     "v0.1.0": {
       "url": "https://github.com/conkiubebong/tigr-mime/releases/download/v0.1.0/tigr-mime-v0.1.0.zip",
       "sha256": "ecf660b060ffae051d0846434a663f41d3d69ec047d46206908e7e377a7034ba",
       "date": "2026-12-12",
+      "dependencies": {}
+    },
+    "v0.2.0": {
+      "url": "https://github.com/conkiubebong/tigr_mime/releases/download/v0.2.0/tigr_mime-v0.2.0.zip",
+      "sha256": "4835ca04c67ceff6bf12805eb4ec30a17135cd2f8a670a6fbe476031cd6a7cbf",
+      "date": "2026-12-15",
       "dependencies": {}
     }
   },
