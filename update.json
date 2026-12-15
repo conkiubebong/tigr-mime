@@ -1,6 +1,10 @@
 {
   "name": "tigr_mime",
   "description": "Media type parsing and formatting (Go-compatible and WHATWG) with extension tables.",
+  "summary": "Media type parsing and formatting (Go-compatible RFC 2045 and WHATWG sniffing) with file extension tables and reverse lookup.",
+  "domain": "data-formats",
+  "use_when": "Use it to parse Content-Type values, format media types, or map file extensions to MIME types.",
+  "keywords": ["mime", "media type", "content-type", "rfc 2045", "whatwg", "sniffing", "extension"],
   "latest": "v0.2.0",
   "versions": {
     "v0.1.0": {
